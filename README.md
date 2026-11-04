@@ -20,9 +20,18 @@ php artisan key:generate
 Buat database kosong `webgis_tbs` di MySQL (phpMyAdmin), sesuaikan `DB_USERNAME` dan `DB_PASSWORD` di `.env`, lalu:
 
 ```bash
-php artisan migrate
-composer run dev
+php artisan migrate --seed
+php artisan serve
 ```
+
+Akun uji dari seeder (kata sandi semua `password`):
+
+| Peran | Email |
+|---|---|
+| Admin RAM | `admin@ram.test` |
+| Supir | `andi@ram.test`, `rudi@ram.test`, `joko@ram.test` |
+
+Data spasial (masih dummy) ada di `public/data`, penjelasannya di `public/data/README_DATA.md`. Parameter model (batas jam, laju ALB, radius tiba) di `config/tbs.php`.
 
 Aplikasi terbuka di http://localhost:8000. Geolokasi browser berjalan di `localhost`; di server wajib HTTPS.
 
