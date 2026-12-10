@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DaftarSupirController;
 use App\Http\Controllers\Admin\KirimController;
 use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\RekapController;
@@ -22,6 +23,8 @@ Route::middleware(['auth', 'peran:admin_ram'])->prefix('admin')->name('admin.')-
     Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring');
     Route::get('/rekap', [RekapController::class, 'index'])->name('rekap');
     Route::get('/rekap/ekspor', [RekapController::class, 'ekspor'])->name('rekap.ekspor');
+    Route::get('/supir', [DaftarSupirController::class, 'index'])->name('supir');
+    Route::post('/supir', [DaftarSupirController::class, 'store'])->name('supir.store');
 });
 
 Route::middleware(['auth', 'peran:supir'])->prefix('supir')->name('supir.')->group(function () {
@@ -31,4 +34,5 @@ Route::middleware(['auth', 'peran:supir'])->prefix('supir')->name('supir.')->gro
     Route::get('/tugas/{pengiriman}', [SupirController::class, 'show'])->name('show');
     Route::post('/tugas/{pengiriman}/berangkat', [SupirController::class, 'berangkat'])->name('berangkat');
     Route::post('/tugas/{pengiriman}/tiba', [SupirController::class, 'tiba'])->name('tiba');
+    Route::post('/tugas/{pengiriman}/bongkar', [SupirController::class, 'bongkar'])->name('bongkar');
 });

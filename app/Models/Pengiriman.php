@@ -10,8 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Table(name: 'pengiriman')]
 #[Fillable([
     'admin_id', 'supir_id', 'pks_id', 'plat', 'tonase', 'waktu_panen', 'fraksi', 'asal_lat', 'asal_lng', 'asal_akurasi_m',
-    'estimasi_menit', 'estimasi_dari_menit', 'status', 'dikirim_at', 'berangkat_at', 'tiba_at',
+    'estimasi_menit', 'estimasi_dari_menit', 'status', 'dikirim_at', 'berangkat_at', 'tiba_at', 'bongkar_at',
     'berangkat_lat', 'berangkat_lng', 'tiba_lat', 'tiba_lng', 'jarak_tiba_km', 'umur_jam', 'alb', 'status_mutu',
+    'umur_bongkar_jam', 'alb_bongkar', 'status_mutu_bongkar',
 ])]
 class Pengiriman extends Model
 {
@@ -37,6 +38,7 @@ class Pengiriman extends Model
             'dikirim_at' => 'datetime',
             'berangkat_at' => 'datetime',
             'tiba_at' => 'datetime',
+            'bongkar_at' => 'datetime',
             'berangkat_lat' => 'float',
             'berangkat_lng' => 'float',
             'tiba_lat' => 'float',
@@ -44,6 +46,8 @@ class Pengiriman extends Model
             'jarak_tiba_km' => 'float',
             'umur_jam' => 'float',
             'alb' => 'float',
+            'umur_bongkar_jam' => 'float',
+            'alb_bongkar' => 'float',
         ];
     }
 
@@ -108,9 +112,28 @@ class Pengiriman extends Model
         return $d === null ? null : $d >= ($this->estimasi_dari_menit ?? 0) && $d <= $this->estimasi_menit;
     }
 
-    /** Perkiraan umur, ALB, dan status saat tiba untuk pengiriman yang belum tiba. */
+    /** True jika truk sudah tiba di PKS tetapi supir belum mengonfirmasi muatan selesai dibongkar. */
+    public function menungguBongkar(): bool
+    {
+        return $this->status === self::TIBA && $this->bongkar_at === null;
+    }
+
+    /** Status mutu akhir: saat bongkar bila sudah dibongkar, selain itu saat tiba. */
+    public function statusMutuAkhir(): ?string
+    {
+        return $this->status_mutu_bongkar ?? $this->status_mutu;
+    }
+
+    /**
+     * Perkiraan umur, ALB, dan status saat tiba untuk pengiriman yang belum tiba.
+     * Truk yang sudah tiba dan menunggu bongkar memakai umur TBS saat ini.
+     */
     public function perkiraanMutu(): array
     {
+        if ($this->tiba_at) {
+            return MutuTbs::nilai(MutuTbs::umurJam($this->waktu_panen, now()), $this->fraksi);
+        }
+
         $mulai = $this->berangkat_at ?? now();
 
         return MutuTbs::nilai(MutuTbs::umurJam($this->waktu_panen, $mulai) + $this->estimasi_menit / 60, $this->fraksi);

@@ -45,17 +45,18 @@ class DatabaseSeeder extends Seeder
         }
 
         $contoh = [
-            // [supir, peringkat PKS, fraksi, jam panen sebelum berangkat, mulai (jam lalu), status, faktor durasi nyata]
+            // [supir, peringkat PKS, fraksi, jam panen sebelum berangkat, mulai (jam lalu), status, faktor durasi nyata,
+            //  menit dari tiba sampai muatan dibongkar (data contoh)]
             // peringkat dipilih agar zona bervariasi (0-30, 30-60, 60-90 menit untuk titik ASAL)
-            [0, 0, 2, 6.0, 26.0, 'tiba', 0.95],
-            [1, 5, 3, 15.0, 25.0, 'tiba', 1.10],
-            [2, 1, 2, 3.0, 7.0, 'tiba', 0.80],
-            [0, 12, 2, 23.0, 5.0, 'tiba', 1.35],
-            [1, 6, 1, 9.0, 0.3, 'berangkat', 1.0],
-            [2, 2, 2, 5.0, 0.05, 'menunggu', 1.0],
+            [0, 0, 2, 6.0, 26.0, 'tiba', 0.95, 40],
+            [1, 5, 3, 15.0, 25.0, 'tiba', 1.10, 75],
+            [2, 1, 2, 3.0, 7.0, 'tiba', 0.80, 30],
+            [0, 12, 2, 23.0, 5.0, 'tiba', 1.35, 55],
+            [1, 6, 1, 9.0, 0.3, 'berangkat', 1.0, null],
+            [2, 2, 2, 5.0, 0.05, 'menunggu', 1.0, null],
         ];
 
-        foreach ($contoh as [$i, $peringkat, $fraksi, $umurAwal, $jamLalu, $status, $faktor]) {
+        foreach ($contoh as [$i, $peringkat, $fraksi, $umurAwal, $jamLalu, $status, $faktor, $bongkarMenit]) {
             $r = $rek[$peringkat];
             $pks = $r['pks'];
             $berangkat = $now->copy()->subMinutes((int) ($jamLalu * 60));
@@ -92,6 +93,17 @@ class DatabaseSeeder extends Seeder
                     'alb' => $nilai['alb'],
                     'status_mutu' => $nilai['status'],
                 ];
+
+                if ($bongkarMenit !== null) {
+                    $bongkar = $tiba->copy()->addMinutes($bongkarMenit);
+                    $nilaiBongkar = MutuTbs::nilai(MutuTbs::umurJam($data['waktu_panen'], $bongkar), $fraksi);
+                    $data += [
+                        'bongkar_at' => $bongkar,
+                        'umur_bongkar_jam' => round($nilaiBongkar['umur'], 2),
+                        'alb_bongkar' => $nilaiBongkar['alb'],
+                        'status_mutu_bongkar' => $nilaiBongkar['status'],
+                    ];
+                }
             }
 
             Pengiriman::create($data);

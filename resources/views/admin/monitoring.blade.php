@@ -5,9 +5,10 @@
 @section('isi')
 <main class="halaman">
     <section class="utama">
-        <div class="grid-3">
+        <div class="grid-4">
             <div class="angka"><span>Menunggu supir berangkat</span><b>{{ $nTunggu }}</b></div>
             <div class="angka"><span>Dalam perjalanan</span><b>{{ $nJalan }}</b></div>
+            <div class="angka"><span>Menunggu bongkar di PKS</span><b>{{ $nBongkar }}</b></div>
             <div class="angka"><span>Tiba hari ini</span><b>{{ $tiba->count() }}</b></div>
         </div>
 
@@ -18,6 +19,7 @@
             </div>
             @forelse ($aktif as $p)
                 @php($jalan = $p->status === \App\Models\Pengiriman::BERANGKAT)
+                @php($bongkar = $p->menungguBongkar())
                 @php($lewat = $jalan ? (int) floor($p->berangkat_at->diffInMinutes(now()) - $p->estimasi_menit) : 0)
                 <div class="tugas">
                     <div style="flex: 1 1 220px">
@@ -25,24 +27,36 @@
                         <span class="redup kecil">Tujuan {{ $p->pks->label }} · {{ Format::angka($p->tonase, 2) }} ton · fraksi {{ $p->fraksi }}</span>
                     </div>
                     <div style="flex: 0 1 180px">
-                        <span class="chip {{ $jalan ? 'chip-jalan' : 'chip-netral' }}" style="align-self: flex-start">{{ $jalan ? 'Dalam perjalanan' : 'Menunggu supir berangkat' }}</span>
-                        <span class="redup kecil">{{ $jalan ? 'berangkat '.$p->berangkat_at->format('H.i') : 'dikirim '.$p->dikirim_at->format('H.i').' ke HP supir' }}</span>
+                        @if ($bongkar)
+                            <span class="chip chip-jalan" style="align-self: flex-start">Menunggu bongkar</span>
+                            <span class="redup kecil">tiba {{ $p->tiba_at->format('H.i') }} di PKS</span>
+                        @else
+                            <span class="chip {{ $jalan ? 'chip-jalan' : 'chip-netral' }}" style="align-self: flex-start">{{ $jalan ? 'Dalam perjalanan' : 'Menunggu supir berangkat' }}</span>
+                            <span class="redup kecil">{{ $jalan ? 'berangkat '.$p->berangkat_at->format('H.i') : 'dikirim '.$p->dikirim_at->format('H.i').' ke HP supir' }}</span>
+                        @endif
                     </div>
-                    <div class="info" style="flex: 0 1 120px">Waktu berjalan
-                        @if ($jalan) <span class="timer" data-timer="{{ $p->berangkat_at->toIso8601String() }}"></span> @else <span class="timer">--:--:--</span> @endif
+                    <div class="info" style="flex: 0 1 120px">{{ $bongkar ? 'Menunggu bongkar' : 'Waktu berjalan' }}
+                        @if ($bongkar) <span class="timer" data-timer="{{ $p->tiba_at->toIso8601String() }}"></span>
+                        @elseif ($jalan) <span class="timer" data-timer="{{ $p->berangkat_at->toIso8601String() }}"></span>
+                        @else <span class="timer">--:--:--</span> @endif
                     </div>
-                    <div class="info" style="flex: 0 1 150px">Perkiraan tiba
-                        <b>{{ $jalan ? 'paling lambat '.$p->perkiraanTiba()->format('H.i') : $p->rentangEstimasi().' mnt setelah berangkat' }}</b>
-                        @if ($lewat > 0) <span class="telat">lewat perkiraan {{ $lewat }} mnt</span> @endif
+                    <div class="info" style="flex: 0 1 150px">{{ $bongkar ? 'Perjalanan' : 'Perkiraan tiba' }}
+                        @if ($bongkar)
+                            <b>{{ Format::durasi($p->durasiMenit()) }}</b>
+                            <span class="redup kecil">zona {{ $p->rentangEstimasi() }} mnt</span>
+                        @else
+                            <b>{{ $jalan ? 'paling lambat '.$p->perkiraanTiba()->format('H.i') : $p->rentangEstimasi().' mnt setelah berangkat' }}</b>
+                            @if ($lewat > 0) <span class="telat">lewat perkiraan {{ $lewat }} mnt</span> @endif
+                        @endif
                     </div>
-                    <div class="info" style="flex: 0 1 150px">Saat tiba (perkiraan)
-                        <span class="{{ Format::chip($p->perkiraan['status']) }}" style="align-self: flex-start">≤ {{ Format::angka($p->perkiraan['umur']) }} jam · ALB {{ Format::angka($p->perkiraan['alb'], 2) }}%</span>
+                    <div class="info" style="flex: 0 1 150px">{{ $bongkar ? 'Umur TBS sekarang' : 'Saat tiba (perkiraan)' }}
+                        <span class="{{ Format::chip($p->perkiraan['status']) }}" style="align-self: flex-start">{{ $bongkar ? '' : '≤ ' }}{{ Format::angka($p->perkiraan['umur']) }} jam · ALB {{ Format::angka($p->perkiraan['alb'], 2) }}%</span>
                     </div>
                 </div>
             @empty
                 <p class="redup" style="text-align: center; padding: 16px; margin: 0">Tidak ada pengiriman aktif.</p>
             @endforelse
-            <p class="redup kecil" style="margin: 0">Waktu berangkat dan tiba dikonfirmasi supir dari HP-nya. Perjalanan tidak dilacak.</p>
+            <p class="redup kecil" style="margin: 0">Waktu berangkat, tiba, dan bongkar dikonfirmasi supir dari HP-nya. Perjalanan tidak dilacak.</p>
         </div>
 
         <div class="kartu">
@@ -50,7 +64,7 @@
             <div class="tabel-wadah">
                 <table>
                     <thead>
-                        <tr><th>Plat · supir</th><th>PKS tujuan</th><th>Berangkat</th><th>Tiba</th><th>Durasi</th><th>Zona estimasi</th><th>Umur TBS</th><th>Estimasi ALB</th><th>Status</th><th>Lokasi tiba</th></tr>
+                        <tr><th>Plat · supir</th><th>PKS tujuan</th><th>Berangkat</th><th>Tiba</th><th>Durasi</th><th>Zona estimasi</th><th>Dibongkar</th><th>Umur TBS (tiba → bongkar)</th><th>Estimasi ALB (tiba → bongkar)</th><th>Status akhir</th><th>Lokasi tiba</th></tr>
                     </thead>
                     <tbody>
                         @forelse ($tiba as $p)
@@ -61,13 +75,11 @@
                                 <td>{{ $p->tiba_at->format('H.i') }}</td>
                                 <td>{{ Format::durasi($p->durasiMenit()) }}</td>
                                 <td>{{ $p->rentangEstimasi() }} mnt</td>
-                                <td>{{ Format::angka($p->umur_jam) }} jam</td>
-                                <td>{{ Format::angka($p->alb, 2) }}%</td>
-                                <td><span class="{{ Format::chip($p->status_mutu) }}">{{ $p->status_mutu }}</span></td>
+                                @include('admin._kolom_bongkar', ['p' => $p])
                                 <td>Sesuai · {{ Format::angka($p->jarak_tiba_km, 1) }} km</td>
                             </tr>
                         @empty
-                            <tr><td colspan="10" class="redup" style="text-align: center">Belum ada truk yang tiba hari ini.</td></tr>
+                            <tr><td colspan="11" class="redup" style="text-align: center">Belum ada truk yang tiba hari ini.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

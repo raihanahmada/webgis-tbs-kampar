@@ -9,7 +9,7 @@ use App\Services\MutuTbs;
 use App\Support\Format;
 use Illuminate\Http\Request;
 
-/** Supir menerima tugas, lalu mengonfirmasi berangkat dan tiba dari HP. */
+/** Supir menerima tugas, lalu mengonfirmasi berangkat, tiba, dan muatan selesai dibongkar dari HP. */
 class SupirController extends Controller
 {
     public function index(Request $request)
@@ -17,12 +17,14 @@ class SupirController extends Controller
         $supir = $request->user();
 
         return view('supir.index', [
+            // tugas aktif: belum berangkat, dalam perjalanan, atau sudah tiba tetapi belum dibongkar
             'aktif' => $supir->tugas()->with('pks')
-                ->whereIn('status', [Pengiriman::MENUNGGU, Pengiriman::BERANGKAT])
+                ->where(fn ($q) => $q->whereIn('status', [Pengiriman::MENUNGGU, Pengiriman::BERANGKAT])
+                    ->orWhere(fn ($q) => $q->where('status', Pengiriman::TIBA)->whereNull('bongkar_at')))
                 ->latest('dikirim_at')->get(),
             'riwayat' => $supir->tugas()->with('pks')
-                ->where('status', Pengiriman::TIBA)->whereDate('tiba_at', today())
-                ->latest('tiba_at')->get(),
+                ->where('status', Pengiriman::TIBA)->whereDate('bongkar_at', today())
+                ->latest('bongkar_at')->get(),
         ]);
     }
 
@@ -130,7 +132,26 @@ class SupirController extends Controller
             'status_mutu' => $nilai['status'],
         ]);
 
-        return redirect()->route('supir.show', $pengiriman);
+        return redirect()->route('supir.show', $pengiriman)->with('pesan', 'Tiba tercatat. Tekan "Muatan sudah dibongkar" setelah muatan selesai diturunkan.');
+    }
+
+    /** Muatan selesai dibongkar di PKS: umur TBS, ALB, dan status mutu dihitung ulang sampai jam bongkar. */
+    public function bongkar(Request $request, Pengiriman $pengiriman)
+    {
+        $this->milikSupir($request, $pengiriman);
+        abort_unless($pengiriman->menungguBongkar(), 409, 'Tugas ini belum tiba atau sudah dibongkar.');
+
+        $bongkar = now();
+        $nilai = MutuTbs::nilai(MutuTbs::umurJam($pengiriman->waktu_panen, $bongkar), $pengiriman->fraksi);
+
+        $pengiriman->update([
+            'bongkar_at' => $bongkar,
+            'umur_bongkar_jam' => round($nilai['umur'], 2),
+            'alb_bongkar' => $nilai['alb'],
+            'status_mutu_bongkar' => $nilai['status'],
+        ]);
+
+        return redirect()->route('supir.show', $pengiriman)->with('pesan', 'Muatan sudah dibongkar. Tugas selesai.');
     }
 
     private function milikSupir(Request $request, Pengiriman $pengiriman): void

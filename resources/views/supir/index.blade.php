@@ -12,7 +12,7 @@
         <a href="{{ route('supir.show', $p) }}" class="kartu tugas-hp">
             <div class="baris">
                 <b>{{ $p->pks->label }}</b>
-                <span class="chip {{ $p->status === 'berangkat' ? 'chip-jalan' : 'chip-netral' }}">{{ $p->status === 'berangkat' ? 'Dalam perjalanan' : 'Belum berangkat' }}</span>
+                <span class="chip {{ $p->status === 'menunggu' ? 'chip-netral' : 'chip-jalan' }}">{{ ['menunggu' => 'Belum berangkat', 'berangkat' => 'Dalam perjalanan', 'tiba' => 'Menunggu bongkar'][$p->status] }}</span>
             </div>
             <span class="redup">{{ $p->plat }} · {{ Format::angka($p->tonase, 2) }} ton · zona {{ $p->rentangEstimasi() }} menit</span>
             <span class="redup kecil">Dikirim {{ $p->dikirim_at->format('H.i') }} · panen {{ $p->waktu_panen->format('d/m H.i') }}</span>
@@ -30,9 +30,9 @@
             <a href="{{ route('supir.show', $p) }}" class="kartu tugas-hp">
                 <div class="baris">
                     <b>{{ $p->pks->label }}</b>
-                    <span class="{{ Format::chip($p->status_mutu) }}">{{ $p->status_mutu }}</span>
+                    <span class="{{ Format::chip($p->status_mutu_bongkar) }}">{{ $p->status_mutu_bongkar }}</span>
                 </div>
-                <span class="redup">Tiba {{ $p->tiba_at->format('H.i') }} · durasi {{ Format::durasi($p->durasiMenit()) }} · umur TBS {{ Format::angka($p->umur_jam) }} jam</span>
+                <span class="redup">Tiba {{ $p->tiba_at->format('H.i') }} · dibongkar {{ $p->bongkar_at->format('H.i') }} · umur TBS saat bongkar {{ Format::angka($p->umur_bongkar_jam) }} jam</span>
             </a>
         @endforeach
     @endif

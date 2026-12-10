@@ -23,7 +23,7 @@ class RekapController extends Controller
             'filter' => $filter,
             'rows' => $rows,
             'supirs' => User::where('role', User::SUPIR)->orderBy('name')->get(),
-            'jumlah' => $rows->countBy('status_mutu'),
+            'jumlah' => $rows->countBy(fn ($p) => $p->statusMutuAkhir()),
             // selisih durasi nyata vs tengah zona service area, dasar MAE dan MAPE
             'uji' => $uji->count(),
             'mae' => $uji->avg(fn ($p) => abs($p->durasiMenit() - $p->estimasiTengah())),
@@ -47,7 +47,8 @@ class RekapController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['Tanggal', 'Plat', 'Supir', 'PKS tujuan', 'Tonase (ton)', 'Fraksi', 'Waktu panen',
                 'Lat asal', 'Lng asal', 'Berangkat', 'Tiba', 'Durasi nyata (menit)', 'Zona estimasi (menit)',
-                'Masuk rentang', 'Umur TBS (jam)', 'Estimasi ALB (%)', 'Status', 'Jarak tiba ke PKS (km)'], ';');
+                'Masuk rentang', 'Umur TBS saat tiba (jam)', 'Estimasi ALB saat tiba (%)', 'Status saat tiba', 'Jarak tiba ke PKS (km)',
+                'Dibongkar', 'Umur TBS saat bongkar (jam)', 'Estimasi ALB saat bongkar (%)', 'Status saat bongkar'], ';');
             foreach ($rows as $p) {
                 fputcsv($out, [
                     $p->tiba_at->format('d/m/Y'), $p->plat, $p->supir->name, $p->pks->label,
@@ -57,6 +58,8 @@ class RekapController extends Controller
                     Format::angka($p->durasiMenit()), $p->rentangEstimasi(), $p->dalamRentang() ? 'Ya' : 'Tidak',
                     Format::angka($p->umur_jam, 2), Format::angka($p->alb, 2), $p->status_mutu,
                     Format::angka($p->jarak_tiba_km, 2),
+                    $p->bongkar_at?->format('H:i') ?? 'belum', Format::angka($p->umur_bongkar_jam, 2),
+                    Format::angka($p->alb_bongkar, 2), $p->status_mutu_bongkar,
                 ], ';');
             }
             fclose($out);
@@ -76,7 +79,9 @@ class RekapController extends Controller
             ->where('status', Pengiriman::TIBA)
             ->whereBetween('tiba_at', [Carbon::parse($filter['dari'])->startOfDay(), Carbon::parse($filter['sampai'])->endOfDay()])
             ->when($filter['supir_id'], fn ($q, $id) => $q->where('supir_id', $id))
-            ->when($filter['status'], fn ($q, $s) => $q->where('status_mutu', $s))
+            // filter status memakai status akhir: saat bongkar, atau saat tiba bila belum dibongkar
+            ->when($filter['status'], fn ($q, $s) => $q->where(fn ($q) => $q->where('status_mutu_bongkar', $s)
+                ->orWhere(fn ($q) => $q->whereNull('status_mutu_bongkar')->where('status_mutu', $s))))
             ->latest('tiba_at')
             ->get();
 

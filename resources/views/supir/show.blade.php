@@ -45,13 +45,29 @@
             </form>
             <span class="redup kecil">Konfirmasi tiba hanya bisa dalam radius {{ Format::angka(config('tbs.radius_tiba_km')) }} km dari PKS tujuan.</span>
         </div>
+    @elseif ($p->menungguBongkar())
+        <div class="kartu tengah">
+            <span class="redup">Tiba {{ $p->tiba_at->format('d/m H.i') }} · durasi {{ Format::durasi($p->durasiMenit()) }} · menunggu bongkar sejak tiba</span>
+            <span class="jam-besar" data-timer="{{ $p->tiba_at->toIso8601String() }}">00:00:00</span>
+            <div class="grid-2" style="width: 100%">
+                <div class="info">Saat tiba <b><span class="{{ Format::chip($p->status_mutu) }}">{{ $p->status_mutu }}</span> {{ Format::angka($p->umur_jam) }} jam · ALB {{ Format::angka($p->alb, 2) }}%</b></div>
+                <div class="info">Umur TBS sekarang <b><span class="{{ Format::chip($perkiraan['status']) }}">{{ $perkiraan['status'] }}</span> {{ Format::angka($perkiraan['umur']) }} jam · ALB {{ Format::angka($perkiraan['alb'], 2) }}%</b></div>
+            </div>
+            <form method="POST" action="{{ route('supir.bongkar', $p) }}" style="width: 100%">
+                @csrf
+                <button type="submit" class="tombol tombol-besar">Muatan sudah dibongkar</button>
+            </form>
+            <span class="redup kecil">Tekan setelah seluruh muatan selesai diturunkan di PKS. Umur TBS dan ALB dihitung sampai saat itu.</span>
+        </div>
     @else
         <div class="kartu kartu-sorot tengah">
-            <span class="redup">Tiba {{ $p->tiba_at->format('d/m H.i') }} · durasi {{ Format::durasi($p->durasiMenit()) }}</span>
-            <span class="{{ Format::chip($p->status_mutu) }}" style="font-size: 16px; padding: 8px 16px">{{ $p->status_mutu }}</span>
+            <span class="redup">Tiba {{ $p->tiba_at->format('d/m H.i') }} · durasi {{ Format::durasi($p->durasiMenit()) }} · dibongkar {{ $p->bongkar_at->format('H.i') }}</span>
+            <span class="{{ Format::chip($p->status_mutu_bongkar) }}" style="font-size: 16px; padding: 8px 16px">{{ $p->status_mutu_bongkar }}</span>
             <div class="grid-2" style="width: 100%">
+                <div class="info">Umur TBS saat bongkar <b>{{ Format::angka($p->umur_bongkar_jam) }} jam</b></div>
+                <div class="info">Estimasi ALB saat bongkar <b>{{ Format::angka($p->alb_bongkar, 2) }}%</b></div>
                 <div class="info">Umur TBS saat tiba <b>{{ Format::angka($p->umur_jam) }} jam</b></div>
-                <div class="info">Estimasi ALB <b>{{ Format::angka($p->alb, 2) }}%</b></div>
+                <div class="info">Estimasi ALB saat tiba <b>{{ Format::angka($p->alb, 2) }}%</b></div>
             </div>
         </div>
     @endif

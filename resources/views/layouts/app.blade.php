@@ -27,6 +27,7 @@
                 <a href="{{ route('admin.kirim') }}" @class(['aktif' => request()->routeIs('admin.kirim*')])>Kirim TBS</a>
                 <a href="{{ route('admin.monitoring') }}" @class(['aktif' => request()->routeIs('admin.monitoring')])>Monitoring</a>
                 <a href="{{ route('admin.rekap') }}" @class(['aktif' => request()->routeIs('admin.rekap*')])>Rekap</a>
+                <a href="{{ route('admin.supir') }}" @class(['aktif' => request()->routeIs('admin.supir*')])>Supir</a>
             @endif
             <form method="POST" action="{{ route('logout') }}">
                 @csrf

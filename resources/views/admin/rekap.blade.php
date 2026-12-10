@@ -46,9 +46,9 @@
     <div class="kartu" style="padding: 8px">
         <p class="redup kecil geser">Geser tabel ke samping untuk melihat semua kolom.</p>
         <div class="tabel-wadah">
-            <table style="min-width: 1100px">
+            <table style="min-width: 1240px">
                 <thead>
-                    <tr><th>Tanggal</th><th>Plat · supir</th><th>PKS tujuan</th><th>Tonase</th><th>Berangkat</th><th>Tiba</th><th>Durasi nyata</th><th>Zona estimasi</th><th>Umur TBS</th><th>Estimasi ALB</th><th>Status</th><th>Lokasi tiba</th></tr>
+                    <tr><th>Tanggal</th><th>Plat · supir</th><th>PKS tujuan</th><th>Tonase</th><th>Berangkat</th><th>Tiba</th><th>Durasi nyata</th><th>Zona estimasi</th><th>Dibongkar</th><th>Umur TBS (tiba → bongkar)</th><th>Estimasi ALB (tiba → bongkar)</th><th>Status akhir</th><th>Lokasi tiba</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($rows as $p)
@@ -61,13 +61,11 @@
                             <td>{{ $p->tiba_at->format('H.i') }}</td>
                             <td>{{ Format::durasi($p->durasiMenit()) }}</td>
                             <td>{{ $p->rentangEstimasi() }} mnt @unless ($p->dalamRentang()) <span class="telat">di luar</span> @endunless</td>
-                            <td>{{ Format::angka($p->umur_jam) }} jam</td>
-                            <td>{{ Format::angka($p->alb, 2) }}%</td>
-                            <td><span class="{{ Format::chip($p->status_mutu) }}">{{ $p->status_mutu }}</span></td>
+                            @include('admin._kolom_bongkar', ['p' => $p])
                             <td>Sesuai · {{ Format::angka($p->jarak_tiba_km, 1) }} km</td>
                         </tr>
                     @empty
-                        <tr><td colspan="12" class="redup" style="text-align: center">Tidak ada pengiriman pada rentang ini.</td></tr>
+                        <tr><td colspan="13" class="redup" style="text-align: center">Tidak ada pengiriman pada rentang ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -79,6 +77,9 @@
             Ketepatan model pada {{ $uji }} pengiriman (durasi minimal 5 menit): {{ Format::angka($tepatRentang, 0) }}% durasi nyata masuk rentang zona,
             MAE {{ Format::angka($mae) }} menit, MAPE {{ Format::angka($mape) }}% (dibanding tengah zona service area).
         </p>
+    @endif
+    @if ($rows->isNotEmpty())
+        <p class="redup kecil" style="margin: 0">Status akhir memakai umur TBS saat muatan dibongkar; untuk truk yang belum dibongkar memakai umur saat tiba.</p>
     @endif
 </main>
 @endsection
