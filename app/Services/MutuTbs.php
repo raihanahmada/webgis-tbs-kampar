@@ -4,7 +4,7 @@ namespace App\Services;
 
 use Carbon\CarbonInterface;
 
-/** Umur TBS, status warna, dan perkiraan kenaikan ALB. */
+/** Umur TBS, estimasi ALB, dan status warna (Parameter_ALB_TBS.pdf). */
 class MutuTbs
 {
     public const HIJAU = 'Hijau';
@@ -19,19 +19,35 @@ class MutuTbs
         return max(0, $panen->diffInSeconds($saat, false) / 3600);
     }
 
-    /** Hijau < 12 jam, Kuning 12–24 jam, Merah > 24 jam. */
-    public static function status(float $umurJam): string
+    /** ALB awal saat panen (%) menurut fraksi kematangan 1–3. */
+    public static function albAwal(?int $fraksi = null): float
     {
-        if ($umurJam < config('tbs.batas_kuning_jam')) {
-            return self::HIJAU;
-        }
+        $tabel = config('tbs.alb_awal');
 
-        return $umurJam <= config('tbs.batas_merah_jam') ? self::KUNING : self::MERAH;
+        return $tabel[$fraksi ?? config('tbs.fraksi_bawaan')] ?? $tabel[config('tbs.fraksi_bawaan')];
     }
 
-    /** Perkiraan kenaikan minimum ALB buah (%) = 0,21 × umur ÷ 24. */
-    public static function alb(float $umurJam): float
+    /** Estimasi ALB (%) = ALB awal + 0,1 × umur ÷ 24 (kenaikan alami TBS utuh). */
+    public static function alb(float $umurJam, ?int $fraksi = null): float
     {
-        return round(config('tbs.laju_alb_per_hari') * $umurJam / 24, 3);
+        return round(self::albAwal($fraksi) + config('tbs.laju_alb_per_hari') * $umurJam / 24, 2);
+    }
+
+    /** Hijau < 16 jam, Kuning 16–24 jam, Merah > 24 jam atau ALB melewati 3 %. */
+    public static function status(float $umurJam, ?float $alb = null): string
+    {
+        if ($umurJam > config('tbs.batas_merah_jam') || ($alb !== null && $alb > config('tbs.batas_alb_merah'))) {
+            return self::MERAH;
+        }
+
+        return $umurJam < config('tbs.batas_kuning_jam') ? self::HIJAU : self::KUNING;
+    }
+
+    /** Umur, ALB, dan status sekaligus. */
+    public static function nilai(float $umurJam, ?int $fraksi = null): array
+    {
+        $alb = self::alb($umurJam, $fraksi);
+
+        return ['umur' => $umurJam, 'alb' => $alb, 'status' => self::status($umurJam, $alb)];
     }
 }

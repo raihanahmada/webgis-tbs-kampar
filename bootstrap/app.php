@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['peran' => \App\Http\Middleware\PastikanPeran::class]);
+        // Di balik Cloudflare Tunnel / hosting HTTPS: percayai header X-Forwarded-* agar URL dibuat https
+        $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()->beranda());
     })

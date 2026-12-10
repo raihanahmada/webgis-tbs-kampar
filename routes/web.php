@@ -27,6 +27,7 @@ Route::middleware(['auth', 'peran:admin_ram'])->prefix('admin')->name('admin.')-
 Route::middleware(['auth', 'peran:supir'])->prefix('supir')->name('supir.')->group(function () {
     Route::get('/', [SupirController::class, 'index'])->name('index');
     Route::get('/cek', [SupirController::class, 'cek'])->name('cek');
+    Route::post('/push', [SupirController::class, 'langganan'])->name('push');
     Route::get('/tugas/{pengiriman}', [SupirController::class, 'show'])->name('show');
     Route::post('/tugas/{pengiriman}/berangkat', [SupirController::class, 'berangkat'])->name('berangkat');
     Route::post('/tugas/{pengiriman}/tiba', [SupirController::class, 'tiba'])->name('tiba');

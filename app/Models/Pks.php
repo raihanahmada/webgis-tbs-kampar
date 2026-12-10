@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 #[Table(name: 'pks', key: 'id_pks', keyType: 'string', incrementing: false)]
-#[Fillable(['id_pks', 'nama', 'perusahaan', 'kecamatan', 'lat', 'lng', 'kapasitas', 'waktu_menit', 'jarak_km'])]
+#[Fillable(['id_pks', 'nama', 'perusahaan', 'kecamatan', 'lat', 'lng', 'kapasitas'])]
 class Pks extends Model
 {
     protected function casts(): array
@@ -16,8 +16,6 @@ class Pks extends Model
             'lat' => 'float',
             'lng' => 'float',
             'kapasitas' => 'integer',
-            'waktu_menit' => 'float',
-            'jarak_km' => 'float',
         ];
     }
 

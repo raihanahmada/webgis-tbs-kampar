@@ -15,15 +15,21 @@ class RekapController extends Controller
     public function index(Request $request)
     {
         [$filter, $rows] = $this->data($request);
+        // perjalanan di bawah 5 menit tidak wajar (tombol Tiba ditekan tak lama setelah Berangkat, atau uji coba);
+        // tidak dihitung di ketepatan model karena MAPE membagi dengan durasi nyata
+        $uji = $rows->filter(fn ($p) => $p->durasiMenit() >= 5);
 
         return view('admin.rekap', [
             'filter' => $filter,
             'rows' => $rows,
             'supirs' => User::where('role', User::SUPIR)->orderBy('name')->get(),
             'jumlah' => $rows->countBy('status_mutu'),
-            // selisih model vs nyata, dasar MAE dan MAPE
-            'mae' => $rows->avg(fn ($p) => abs($p->durasiMenit() - $p->estimasi_menit)),
-            'mape' => $rows->avg(fn ($p) => abs($p->durasiMenit() - $p->estimasi_menit) / max($p->durasiMenit(), 0.1) * 100),
+            // selisih durasi nyata vs tengah zona service area, dasar MAE dan MAPE
+            'uji' => $uji->count(),
+            'mae' => $uji->avg(fn ($p) => abs($p->durasiMenit() - $p->estimasiTengah())),
+            'mape' => $uji->avg(fn ($p) => abs($p->durasiMenit() - $p->estimasiTengah()) / $p->durasiMenit() * 100),
+            // persentase perjalanan yang durasinya masuk rentang zona
+            'tepatRentang' => $uji->isEmpty() ? null : $uji->filter(fn ($p) => $p->dalamRentang())->count() / $uji->count() * 100,
         ]);
     }
 
@@ -31,20 +37,25 @@ class RekapController extends Controller
     public function ekspor(Request $request)
     {
         [$filter, $rows] = $this->data($request);
+        // perjalanan di bawah 5 menit tidak wajar (tombol Tiba ditekan tak lama setelah Berangkat, atau uji coba);
+        // tidak dihitung di ketepatan model karena MAPE membagi dengan durasi nyata
+        $uji = $rows->filter(fn ($p) => $p->durasiMenit() >= 5);
         $nama = 'rekap_pengiriman_'.$filter['dari'].'_'.$filter['sampai'].'.csv';
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Tanggal', 'Plat', 'Supir', 'PKS tujuan', 'Tonase (ton)', 'Berangkat', 'Tiba',
-                'Durasi nyata (menit)', 'Estimasi model (menit)', 'Umur TBS (jam)', 'Kenaikan ALB (%)', 'Status',
-                'Jarak tiba ke PKS (km)'], ';');
+            fputcsv($out, ['Tanggal', 'Plat', 'Supir', 'PKS tujuan', 'Tonase (ton)', 'Fraksi', 'Waktu panen',
+                'Lat asal', 'Lng asal', 'Berangkat', 'Tiba', 'Durasi nyata (menit)', 'Zona estimasi (menit)',
+                'Masuk rentang', 'Umur TBS (jam)', 'Estimasi ALB (%)', 'Status', 'Jarak tiba ke PKS (km)'], ';');
             foreach ($rows as $p) {
                 fputcsv($out, [
                     $p->tiba_at->format('d/m/Y'), $p->plat, $p->supir->name, $p->pks->label,
-                    Format::angka($p->tonase, 2), $p->berangkat_at->format('H:i'), $p->tiba_at->format('H:i'),
-                    Format::angka($p->durasiMenit()), Format::angka($p->estimasi_menit),
-                    Format::angka($p->umur_jam, 2), Format::angka($p->alb, 3), $p->status_mutu,
+                    Format::angka($p->tonase, 2), $p->fraksi, $p->waktu_panen->format('d/m/Y H:i'),
+                    Format::angka($p->asal_lat, 6), Format::angka($p->asal_lng, 6),
+                    $p->berangkat_at->format('H:i'), $p->tiba_at->format('H:i'),
+                    Format::angka($p->durasiMenit()), $p->rentangEstimasi(), $p->dalamRentang() ? 'Ya' : 'Tidak',
+                    Format::angka($p->umur_jam, 2), Format::angka($p->alb, 2), $p->status_mutu,
                     Format::angka($p->jarak_tiba_km, 2),
                 ], ';');
             }

@@ -3,13 +3,13 @@
 @use('App\Support\Format')
 
 @section('isi')
-<main class="halaman" style="flex-direction: column; align-items: stretch">
+<main class="halaman halaman-kolom">
     <form method="GET" action="{{ route('admin.rekap') }}" class="baris" style="align-items: flex-end">
         <div>
             <h1>Rekap pengiriman</h1>
             <span class="redup">Pengiriman yang sudah tiba di PKS</span>
         </div>
-        <div class="baris" style="align-items: flex-end; justify-content: flex-end">
+        <div class="filter">
             <label>Dari tanggal <input type="date" name="dari" value="{{ $filter['dari'] }}"></label>
             <label>Sampai <input type="date" name="sampai" value="{{ $filter['sampai'] }}"></label>
             <label>Supir
@@ -44,10 +44,11 @@
     </div>
 
     <div class="kartu" style="padding: 8px">
+        <p class="redup kecil geser">Geser tabel ke samping untuk melihat semua kolom.</p>
         <div class="tabel-wadah">
             <table style="min-width: 1100px">
                 <thead>
-                    <tr><th>Tanggal</th><th>Plat · supir</th><th>PKS tujuan</th><th>Tonase</th><th>Berangkat</th><th>Tiba</th><th>Durasi nyata</th><th>Estimasi model</th><th>Umur TBS</th><th>ALB</th><th>Status</th><th>Lokasi tiba</th></tr>
+                    <tr><th>Tanggal</th><th>Plat · supir</th><th>PKS tujuan</th><th>Tonase</th><th>Berangkat</th><th>Tiba</th><th>Durasi nyata</th><th>Zona estimasi</th><th>Umur TBS</th><th>Estimasi ALB</th><th>Status</th><th>Lokasi tiba</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($rows as $p)
@@ -59,9 +60,9 @@
                             <td>{{ $p->berangkat_at->format('H.i') }}</td>
                             <td>{{ $p->tiba_at->format('H.i') }}</td>
                             <td>{{ Format::durasi($p->durasiMenit()) }}</td>
-                            <td>{{ Format::angka($p->estimasi_menit, 0) }} mnt</td>
+                            <td>{{ $p->rentangEstimasi() }} mnt @unless ($p->dalamRentang()) <span class="telat">di luar</span> @endunless</td>
                             <td>{{ Format::angka($p->umur_jam) }} jam</td>
-                            <td>+{{ Format::angka($p->alb, 2) }}%</td>
+                            <td>{{ Format::angka($p->alb, 2) }}%</td>
                             <td><span class="{{ Format::chip($p->status_mutu) }}">{{ $p->status_mutu }}</span></td>
                             <td>Sesuai · {{ Format::angka($p->jarak_tiba_km, 1) }} km</td>
                         </tr>
@@ -73,10 +74,10 @@
         </div>
     </div>
 
-    @if ($rows->isNotEmpty())
+    @if ($uji > 0)
         <p class="redup" style="margin: 0">
-            Ketepatan model pada {{ $rows->count() }} pengiriman: MAE {{ Format::angka($mae) }} menit, MAPE {{ Format::angka($mape) }}%.
-            Dihitung dari selisih durasi nyata dan estimasi model.
+            Ketepatan model pada {{ $uji }} pengiriman (durasi minimal 5 menit): {{ Format::angka($tepatRentang, 0) }}% durasi nyata masuk rentang zona,
+            MAE {{ Format::angka($mae) }} menit, MAPE {{ Format::angka($mape) }}% (dibanding tengah zona service area).
         </p>
     @endif
 </main>

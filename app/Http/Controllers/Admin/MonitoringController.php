@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pengiriman;
-use App\Services\MutuTbs;
 
 /** Admin RAM memantau tugas yang menunggu supir, yang sedang jalan, dan yang sudah tiba hari ini. */
 class MonitoringController extends Controller
@@ -15,15 +14,7 @@ class MonitoringController extends Controller
             ->whereIn('status', [Pengiriman::MENUNGGU, Pengiriman::BERANGKAT])
             ->orderBy('dikirim_at')
             ->get()
-            ->map(function (Pengiriman $p) {
-                // umur TBS saat tiba = umur saat berangkat (atau sekarang jika belum berangkat) + estimasi model
-                $mulai = $p->berangkat_at ?? now();
-                $umur = MutuTbs::umurJam($p->waktu_panen, $mulai) + $p->estimasi_menit / 60;
-                $p->setAttribute('perkiraan_umur', $umur);
-                $p->setAttribute('perkiraan_status', MutuTbs::status($umur));
-
-                return $p;
-            });
+            ->each(fn (Pengiriman $p) => $p->setAttribute('perkiraan', $p->perkiraanMutu()));
 
         $tiba = Pengiriman::with('pks', 'supir')
             ->where('status', Pengiriman::TIBA)
@@ -36,7 +27,14 @@ class MonitoringController extends Controller
             'tiba' => $tiba,
             'nTunggu' => $aktif->where('status', Pengiriman::MENUNGGU)->count(),
             'nJalan' => $aktif->where('status', Pengiriman::BERANGKAT)->count(),
-            'tujuanAktif' => $aktif->pluck('pks_id')->unique()->values(),
+            // garis asal → PKS untuk peta (tanpa posisi live)
+            'garis' => $aktif->filter(fn ($p) => $p->titikAsal())->map(fn ($p) => [
+                'asal' => $p->titikAsal(),
+                'pks' => $p->pks_id,
+                'label' => $p->plat.' · '.$p->supir->name,
+                'jalan' => $p->status === Pengiriman::BERANGKAT,
+                'status' => $p->perkiraan['status'],
+            ])->values(),
         ]);
     }
 }

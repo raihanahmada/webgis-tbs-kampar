@@ -6,13 +6,11 @@ use App\Models\Pks;
 use App\Services\DataSpasial;
 use Illuminate\Database\Seeder;
 
-/** Mengisi tabel pks dari pks_kampar.geojson + waktu_tempuh_ram_pks.csv. */
+/** Mengisi tabel pks dari pks_kampar.geojson (46 PKS yang dipakai Network Analyst). */
 class PksSeeder extends Seeder
 {
     public function run(): void
     {
-        $waktu = DataSpasial::waktuTempuh();
-
         foreach (DataSpasial::geojson('pks_kampar.geojson')['features'] as $f) {
             $p = $f['properties'];
             [$lng, $lat] = $f['geometry']['coordinates'];
@@ -24,8 +22,6 @@ class PksSeeder extends Seeder
                 'lat' => $lat,
                 'lng' => $lng,
                 'kapasitas' => $p['kapasitas'] ?? null,
-                'waktu_menit' => $waktu[$p['id_pks']]['waktu_mnt'] ?? null,
-                'jarak_km' => $waktu[$p['id_pks']]['jarak_km'] ?? null,
             ]);
         }
     }

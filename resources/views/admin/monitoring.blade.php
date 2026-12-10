@@ -22,7 +22,7 @@
                 <div class="tugas">
                     <div style="flex: 1 1 220px">
                         <b>{{ $p->plat }} · {{ $p->supir->name }}</b>
-                        <span class="redup kecil">Tujuan {{ $p->pks->label }} · {{ Format::angka($p->tonase, 2) }} ton</span>
+                        <span class="redup kecil">Tujuan {{ $p->pks->label }} · {{ Format::angka($p->tonase, 2) }} ton · fraksi {{ $p->fraksi }}</span>
                     </div>
                     <div style="flex: 0 1 180px">
                         <span class="chip {{ $jalan ? 'chip-jalan' : 'chip-netral' }}" style="align-self: flex-start">{{ $jalan ? 'Dalam perjalanan' : 'Menunggu supir berangkat' }}</span>
@@ -32,11 +32,11 @@
                         @if ($jalan) <span class="timer" data-timer="{{ $p->berangkat_at->toIso8601String() }}"></span> @else <span class="timer">--:--:--</span> @endif
                     </div>
                     <div class="info" style="flex: 0 1 150px">Perkiraan tiba
-                        <b>{{ $jalan ? 'pukul '.$p->perkiraanTiba()->format('H.i') : Format::angka($p->estimasi_menit, 0).' mnt setelah berangkat' }}</b>
+                        <b>{{ $jalan ? 'paling lambat '.$p->perkiraanTiba()->format('H.i') : $p->rentangEstimasi().' mnt setelah berangkat' }}</b>
                         @if ($lewat > 0) <span class="telat">lewat perkiraan {{ $lewat }} mnt</span> @endif
                     </div>
-                    <div class="info" style="flex: 0 1 140px">Umur TBS saat tiba
-                        <span class="{{ Format::chip($p->perkiraan_status) }}" style="align-self: flex-start">≈ {{ Format::angka($p->perkiraan_umur) }} jam · {{ $p->perkiraan_status }}</span>
+                    <div class="info" style="flex: 0 1 150px">Saat tiba (perkiraan)
+                        <span class="{{ Format::chip($p->perkiraan['status']) }}" style="align-self: flex-start">≤ {{ Format::angka($p->perkiraan['umur']) }} jam · ALB {{ Format::angka($p->perkiraan['alb'], 2) }}%</span>
                     </div>
                 </div>
             @empty
@@ -50,7 +50,7 @@
             <div class="tabel-wadah">
                 <table>
                     <thead>
-                        <tr><th>Plat · supir</th><th>PKS tujuan</th><th>Berangkat</th><th>Tiba</th><th>Durasi</th><th>Estimasi</th><th>Umur TBS</th><th>ALB</th><th>Status</th><th>Lokasi tiba</th></tr>
+                        <tr><th>Plat · supir</th><th>PKS tujuan</th><th>Berangkat</th><th>Tiba</th><th>Durasi</th><th>Zona estimasi</th><th>Umur TBS</th><th>Estimasi ALB</th><th>Status</th><th>Lokasi tiba</th></tr>
                     </thead>
                     <tbody>
                         @forelse ($tiba as $p)
@@ -60,9 +60,9 @@
                                 <td>{{ $p->berangkat_at->format('H.i') }}</td>
                                 <td>{{ $p->tiba_at->format('H.i') }}</td>
                                 <td>{{ Format::durasi($p->durasiMenit()) }}</td>
-                                <td>{{ Format::angka($p->estimasi_menit, 0) }} mnt</td>
+                                <td>{{ $p->rentangEstimasi() }} mnt</td>
                                 <td>{{ Format::angka($p->umur_jam) }} jam</td>
-                                <td>+{{ Format::angka($p->alb, 2) }}%</td>
+                                <td>{{ Format::angka($p->alb, 2) }}%</td>
                                 <td><span class="{{ Format::chip($p->status_mutu) }}">{{ $p->status_mutu }}</span></td>
                                 <td>Sesuai · {{ Format::angka($p->jarak_tiba_km, 1) }} km</td>
                             </tr>
@@ -77,20 +77,21 @@
 
     <aside class="samping">
         <div class="kartu">
-            <div class="baris"><h2>Peta</h2><span class="redup kecil">RAM mitra dan PKS tujuan aktif</span></div>
-            <div id="peta" class="peta" role="img" aria-label="Peta RAM mitra dan PKS tujuan aktif"></div>
+            <div class="baris"><h2>Peta</h2><span class="redup kecil">Asal dan PKS tujuan pengiriman aktif</span></div>
+            <div id="peta" class="peta" role="img" aria-label="Peta asal dan PKS tujuan pengiriman aktif"></div>
             <div class="legenda">
-                <span><i class="penanda-ram"></i>RAM mitra</span>
-                <span><i class="titik" style="background:#1F5135"></i>PKS tujuan aktif + rute</span>
-                <span><i class="titik" style="background:#7C8A82"></i>PKS lain</span>
+                <span><i class="penanda-ram"></i>Lokasi asal</span>
+                <span><i class="garis" style="border-color:#1F7A3F"></i>Dalam perjalanan</span>
+                <span><i class="garis putus" style="border-color:#1F7A3F"></i>Menunggu berangkat</span>
+                <span class="redup">warna garis = perkiraan status</span>
             </div>
         </div>
         <div class="kartu" style="gap: 8px; font-size: 13px">
-            <b>Arti warna status</b>
-            <span><span class="chip chip-hijau">Hijau</span> umur TBS di bawah {{ config('tbs.batas_kuning_jam') }} jam</span>
-            <span><span class="chip chip-kuning">Kuning</span> {{ config('tbs.batas_kuning_jam') }}–{{ config('tbs.batas_merah_jam') }} jam, peringatan dini</span>
-            <span><span class="chip chip-merah">Merah</span> lebih dari {{ config('tbs.batas_merah_jam') }} jam (Permentan 13/2024)</span>
-            <span class="redup kecil">Kenaikan ALB = {{ Format::angka(config('tbs.laju_alb_per_hari'), 2) }} × umur (jam) ÷ 24, perkiraan minimum ALB buah.</span>
+            <b>Arti warna status (umur TBS sejak panen)</b>
+            <span><span class="chip chip-hijau">Hijau</span> di bawah {{ config('tbs.batas_kuning_jam') }} jam</span>
+            <span><span class="chip chip-kuning">Kuning</span> {{ config('tbs.batas_kuning_jam') }}–{{ config('tbs.batas_merah_jam') }} jam, ALB mulai naik nyata</span>
+            <span><span class="chip chip-merah">Merah</span> lebih dari {{ config('tbs.batas_merah_jam') }} jam, atau ALB di atas {{ Format::angka(config('tbs.batas_alb_merah')) }}%</span>
+            <span class="redup kecil">Estimasi ALB = ALB awal fraksi + {{ Format::angka(config('tbs.laju_alb_per_hari')) }} × umur (jam) ÷ 24 (Krisdiarto dkk., 2017).</span>
         </div>
     </aside>
 </main>
@@ -98,7 +99,7 @@
 
 @push('skrip')
 <script>
-    PetaTBS.buat('peta', { sorot: @json($tujuanAktif), rute: @json($tujuanAktif), fokus: 'ram' });
+    PetaTBS.buat('peta', { garis: @json($garis), sorot: @json($garis->pluck('pks')->unique()->values()), fokus: 'garis' });
     setTimeout(() => location.reload(), 30000);
 </script>
 @endpush

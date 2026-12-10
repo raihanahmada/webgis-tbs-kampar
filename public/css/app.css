@@ -24,6 +24,7 @@ h1 { font-size: 22px; } h2 { font-size: 17px; }
 .utama { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
 .samping { flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .penuh { flex-basis: 100%; }
+.halaman-kolom { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 
 .kartu { background: var(--kartu); border: 1px solid var(--garis); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .kartu-sorot { border: 2px solid var(--hijau); }
@@ -35,7 +36,27 @@ h1 { font-size: 22px; } h2 { font-size: 17px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+/* isian keberangkatan: 4 kolom di laptop, 2 kolom di tablet/laptop kecil, panen + fraksi selebar baris di HP */
+.grid-isian { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1180px) { .grid-isian { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .grid-isian .lebar-hp { grid-column: 1 / -1; } }
 @media (max-width: 700px) { .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .halaman { padding: 16px; } }
+/* HP: kartu angka tunggal di baris terakhir ikut melebar */
+@media (max-width: 700px) { .grid-3 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* filter rekap: satu baris di laptop, turun baris dan mengisi lebar di tablet/HP */
+.filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; justify-content: flex-end; }
+@media (max-width: 1100px) {
+  .filter { flex: 1 1 100%; justify-content: flex-start; }
+  .filter > label { flex: 1 1 150px; }
+  .filter > .tombol { flex: 1 1 140px; }
+}
+
+.kembali { display: inline-block; padding: 10px 0; }
+.geser { margin: 0; }
+@media (min-width: 1100px) { .geser { display: none; } }
+.ke-peta { font-weight: 700; white-space: nowrap; }
+@media (min-width: 1040px) { .ke-peta { display: none; } }   /* peta sudah terlihat di samping (lebar 560 + 400 + celah) */
 
 .angka { background: var(--kartu); border: 1px solid var(--garis); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
 .angka span { font-size: 12px; color: var(--teks-3); }
@@ -93,6 +114,13 @@ td { padding: 10px; border-bottom: 1px solid #EEF0EB; }
 .legenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--teks-2); }
 .legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .titik { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.kotak { width: 14px; height: 10px; border-radius: 2px; display: inline-block; border: 1px solid rgba(0,0,0,.15); }
+.garis { width: 18px; height: 0; border-top: 3px solid; display: inline-block; }
+.garis.putus { border-top-style: dashed; }
+.lokasi { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; border: 1px dashed var(--garis-input); border-radius: 12px; background: #FBFBF8; }
+.lokasi > div { display: flex; flex-direction: column; gap: 2px; }
+.tugas-hp { text-decoration: none; color: var(--teks); gap: 6px; }
+.tugas-hp:hover { border-color: var(--hijau); }
 .penanda-ram { width: 18px; height: 18px; border-radius: 5px; background: var(--oranye); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--oranye); }
 
 .pesan { background: var(--hijau-muda); color: #1F3D2B; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }

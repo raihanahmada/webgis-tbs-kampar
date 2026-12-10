@@ -1,0 +1,6 @@
+﻿Tanggal;Plat;Supir;"PKS tujuan";"Tonase (ton)";Fraksi;"Waktu panen";"Lat asal";"Lng asal";Berangkat;Tiba;"Durasi nyata (menit)";"Zona estimasi (menit)";"Masuk rentang";"Umur TBS (jam)";"Estimasi ALB (%)";Status;"Jarak tiba ke PKS (km)"
+08/12/2026;"BM 8123 TA";"Pak Andi";"Sungai Galuh (Perkebunan Nusantara V)";7,50;2;"08/12/2026 09:59";0,538000;101,201000;16:00;16:00;0,1;0–30;Ya;6,02;1,83;Hijau;0,33
+08/12/2026;"BM 8123 TA";"Pak Andi";"Petapahan Makmur Jaya";7,50;2;"07/12/2026 11:59";0,538000;101,201000;10:59;12:40;101,3;60–90;Tidak;24,69;1,90;Merah;0,13
+08/12/2026;"BM 8820 RF";"Pak Joko";"Kampar Alam Mas Inti";6,00;2;"08/12/2026 05:59";0,538000;101,201000;08:59;09:11;12,0;0–30;Ya;3,20;1,81;Hijau;0,13
+07/12/2026;"BM 9471 KB";"Pak Rudi";"Air Kampar";8,20;3;"06/12/2026 23:59";0,538000;101,201000;14:59;15:49;49,5;30–60;Ya;15,83;2,17;Hijau;0,13
+07/12/2026;"BM 8123 TA";"Pak Andi";"Sungai Galuh (Perkebunan Nusantara V)";7,50;2;"07/12/2026 07:59";0,538000;101,201000;13:59;14:13;14,3;0–30;Ya;6,24;1,83;Hijau;0,13

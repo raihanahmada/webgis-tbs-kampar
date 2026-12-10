@@ -4,6 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#1F5135">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="icon" href="{{ asset('ikon-192.png') }}" type="image/png">
+    <link rel="apple-touch-icon" href="{{ asset('ikon-192.png') }}">
     <title>@yield('judul', 'WebGIS TBS Kampar')</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -12,12 +16,11 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
-@php($ram = \App\Services\DataSpasial::ram())
 <header class="topbar">
     <div class="topbar-isi">
         <div>
             <small>WebGIS TBS Kampar · {{ auth()->user()->isAdminRam() ? 'Admin RAM' : 'Supir' }}</small>
-            <strong>{{ $ram['nama'] }}, Kec. {{ $ram['kecamatan'] }}</strong>
+            <strong>{{ config('tbs.nama_ram') }}</strong>
         </div>
         <nav class="nav" aria-label="Menu utama">
             @if (auth()->user()->isAdminRam())

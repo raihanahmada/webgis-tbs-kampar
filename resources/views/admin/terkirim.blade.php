@@ -8,8 +8,8 @@
         <div class="kartu kartu-sorot">
             <h2>Tugas terkirim ke HP {{ $p->supir->name }}</h2>
             <p style="margin: 0; line-height: 1.6" class="redup">
-                {{ $p->plat }} · {{ Format::angka($p->tonase, 2) }} ton · tujuan <b>{{ $p->pks->label }}</b>
-                (perkiraan {{ Format::angka($p->estimasi_menit, 0) }} menit).
+                {{ $p->plat }} · {{ Format::angka($p->tonase, 2) }} ton · fraksi {{ $p->fraksi }} · tujuan <b>{{ $p->pks->label }}</b>
+                (zona {{ $p->rentangEstimasi() }} menit dari lokasi RAM).
                 Status: <b>menunggu supir konfirmasi berangkat</b>.
             </p>
             <div class="baris" style="justify-content: flex-start">
@@ -20,13 +20,13 @@
     </section>
     <aside class="samping">
         <div class="kartu">
-            <h2>Rute ke PKS tujuan</h2>
-            <div id="peta" class="peta peta-kecil" role="img" aria-label="Rute RAM mitra ke PKS tujuan"></div>
+            <h2>Lokasi RAM ke PKS tujuan</h2>
+            <div id="peta" class="peta peta-kecil" role="img" aria-label="Lokasi RAM, PKS tujuan, dan zona waktu tempuhnya"></div>
         </div>
     </aside>
 </main>
 @endsection
 
 @push('skrip')
-<script>PetaTBS.buat('peta', { pilih: @json($p->pks_id), fokus: 'pilih' });</script>
+<script>PetaTBS.buat('peta', { asal: @json($p->titikAsal()), pilih: @json($p->pks_id), zona: true, fokus: 'pilih' });</script>
 @endpush

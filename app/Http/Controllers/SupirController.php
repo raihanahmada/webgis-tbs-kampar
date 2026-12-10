@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LanggananPush;
 use App\Models\Pengiriman;
 use App\Services\Geo;
 use App\Services\MutuTbs;
+use App\Support\Format;
 use Illuminate\Http\Request;
 
 /** Supir menerima tugas, lalu mengonfirmasi berangkat dan tiba dari HP. */
@@ -25,6 +27,28 @@ class SupirController extends Controller
     }
 
     /** Dipanggil berkala oleh halaman supir untuk memunculkan notifikasi tugas baru. */
+    /** Simpan langganan Web Push dari HP supir (dipanggil otomatis setelah izin notifikasi diberikan). */
+    public function langganan(Request $request)
+    {
+        $data = $request->validate([
+            'endpoint' => ['required', 'url', 'starts_with:https://', 'max:2000'],
+            'keys.p256dh' => ['required', 'string', 'max:255'],
+            'keys.auth' => ['required', 'string', 'max:255'],
+        ]);
+
+        LanggananPush::updateOrCreate(
+            ['endpoint_hash' => hash('sha256', $data['endpoint'])],
+            [
+                'user_id' => $request->user()->id,
+                'endpoint' => $data['endpoint'],
+                'p256dh' => $data['keys']['p256dh'],
+                'auth' => $data['keys']['auth'],
+            ],
+        );
+
+        return response()->json(['ok' => true]);
+    }
+
     public function cek(Request $request)
     {
         $baru = $request->user()->tugas()->with('pks')->where('status', Pengiriman::MENUNGGU)->latest('dikirim_at')->first();
@@ -33,7 +57,7 @@ class SupirController extends Controller
             'menunggu' => $request->user()->tugas()->where('status', Pengiriman::MENUNGGU)->count(),
             'terbaru' => $baru ? [
                 'id' => $baru->id,
-                'pesan' => "{$baru->plat}, ".rtrim(rtrim(number_format($baru->tonase, 2, ',', ''), '0'), ',')." ton ke {$baru->pks->label}",
+                'pesan' => "{$baru->plat}, ".Format::angka($baru->tonase, 2)." ton ke {$baru->pks->label}",
                 'url' => route('supir.show', $baru),
             ] : null,
         ]);
@@ -43,13 +67,10 @@ class SupirController extends Controller
     {
         $this->milikSupir($request, $pengiriman);
         $pengiriman->load('pks');
-        $mulai = $pengiriman->berangkat_at ?? now();
-        $umur = MutuTbs::umurJam($pengiriman->waktu_panen, $mulai) + $pengiriman->estimasi_menit / 60;
 
         return view('supir.show', [
             'p' => $pengiriman,
-            'perkiraanUmur' => $umur,
-            'perkiraanStatus' => MutuTbs::status($umur),
+            'perkiraan' => $pengiriman->perkiraanMutu(),
             'simulasi' => config('tbs.simulasi_lokasi'),
         ]);
     }
@@ -59,7 +80,7 @@ class SupirController extends Controller
         $this->milikSupir($request, $pengiriman);
         abort_unless($pengiriman->status === Pengiriman::MENUNGGU, 409, 'Tugas ini sudah dikonfirmasi berangkat.');
 
-        // lokasi boleh kosong bila izin GPS ditolak; waktu berangkat tetap tercatat
+        // lokasi boleh kosong bila izin GPS ditolak; waktu berangkat tetap tercatat (jam server)
         $lokasi = $request->validate([
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180'],
@@ -91,12 +112,12 @@ class SupirController extends Controller
 
         if ($jarak > $radius) {
             return back()->withErrors([
-                'lokasi' => 'Posisi HP '.number_format($jarak, 1, ',', '.')." km dari {$pks->label}. Konfirmasi tiba hanya bisa dalam radius ".number_format($radius, 1, ',', '.').' km dari PKS tujuan.',
+                'lokasi' => 'Posisi HP '.Format::angka($jarak)." km dari {$pks->label}. Konfirmasi tiba hanya bisa dalam radius ".Format::angka($radius).' km dari PKS tujuan.',
             ]);
         }
 
         $tiba = now();
-        $umur = MutuTbs::umurJam($pengiriman->waktu_panen, $tiba);
+        $nilai = MutuTbs::nilai(MutuTbs::umurJam($pengiriman->waktu_panen, $tiba), $pengiriman->fraksi);
 
         $pengiriman->update([
             'status' => Pengiriman::TIBA,
@@ -104,9 +125,9 @@ class SupirController extends Controller
             'tiba_lat' => $lokasi['lat'],
             'tiba_lng' => $lokasi['lng'],
             'jarak_tiba_km' => round($jarak, 2),
-            'umur_jam' => round($umur, 2),
-            'alb' => MutuTbs::alb($umur),
-            'status_mutu' => MutuTbs::status($umur),
+            'umur_jam' => round($nilai['umur'], 2),
+            'alb' => $nilai['alb'],
+            'status_mutu' => $nilai['status'],
         ]);
 
         return redirect()->route('supir.show', $pengiriman);

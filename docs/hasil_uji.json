@@ -1,0 +1,62 @@
+[
+  {
+    "langkah": "Login admin RAM",
+    "ok": true,
+    "ket": "http://127.0.0.1:8001/admin/kirim"
+  },
+  {
+    "langkah": "Lokasi RAM terbaca dari GPS",
+    "ok": true,
+    "ket": "0,53800, 101,20100 (akurasi ±12 m)"
+  },
+  {
+    "langkah": "Rekomendasi PKS dari service area",
+    "ok": true,
+    "ket": "5 PKS"
+  },
+  {
+    "langkah": "Tugas dikirim ke supir",
+    "ok": true,
+    "ket": "SUNGAI GALUH"
+  },
+  {
+    "langkah": "Notifikasi tugas baru muncul di HP supir",
+    "ok": true,
+    "ket": "BM 8123 TA, 7,50 ton ke Sungai Galuh (Perkebunan Nusantara V)"
+  },
+  {
+    "langkah": "Supir konfirmasi Berangkat",
+    "ok": true,
+    "ket": ""
+  },
+  {
+    "langkah": "Monitoring menampilkan perjalanan",
+    "ok": true,
+    "ket": ""
+  },
+  {
+    "langkah": "Tiba ditolak di luar radius 1 km",
+    "ok": true,
+    "ket": "Posisi HP 3,3 km dari Sungai Galuh (Perkebunan Nusantara V). Konfirmasi tiba hanya bisa dalam radius 1,0 km dari PKS tujuan."
+  },
+  {
+    "langkah": "Tiba diterima di dalam radius",
+    "ok": true,
+    "ket": "status Hijau"
+  },
+  {
+    "langkah": "Rekap memuat MAE/MAPE",
+    "ok": true,
+    "ket": ""
+  },
+  {
+    "langkah": "Ekspor CSV untuk Excel",
+    "ok": true,
+    "ket": "5 baris data"
+  },
+  {
+    "langkah": "Supir tidak bisa membuka halaman admin",
+    "ok": true,
+    "ket": "HTTP 403"
+  }
+]
